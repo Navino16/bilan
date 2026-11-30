@@ -15,3 +15,8 @@ next-env.d.ts
 
 # Long-form docs (specs/plans) — not auto-formatted
 docs/
+
+# Copied verbatim from the Navino16/.github kit, compared byte for byte by its sync-repo.sh
+.github/repo-kit.md
+.github/workflows/close-issues.yml
+.github/workflows/labels.yml

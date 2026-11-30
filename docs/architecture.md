@@ -1516,7 +1516,7 @@ Sign-ins are audited alike whatever the method (#258): `auth.login.success` / `a
 
 GitHub Actions, on every PR to `develop`/`main` (`ci.yml`, `permissions: contents: read`): lint (ESLint + Prettier), typecheck, build, unit tests with coverage, integration tests (MariaDB 11), E2E tests (Playwright, Chromium + WebKit, against a production build). `prod-smoke.yml` boots the production compose on PRs touching the image, Docker or Prisma files. `build.yml` builds and pushes the multi-arch image to GHCR on `develop` and tags. No `npm audit` step.
 
-Renovate (`renovate.json`, the Renovate GitHub App): weekly updates for npm, GitHub Actions and Docker, targeting `develop`; minor/patch grouped per ecosystem, majors separate; no major for `@types/node`, `typescript` and the `node` image (they track the Node 24 runtime); `@playwright/test` and the CI Playwright image in one PR. A version is proposed only once it is 24 h old (`minimumReleaseAge`, `internalChecksFilter: strict`), as `npx npm-check-updates` does (`cooldown` in `.ncurc.cjs`); OSV vulnerability alerts on. The "Dependency Dashboard" issue lists pending, scheduled and rate-limited updates.
+Renovate (`renovate.json`, the Renovate GitHub App) extends the shared preset of the [Navino16/.github](https://github.com/Navino16/.github) kit (`github>Navino16/.github#X.Y.Z`): updates on Monday morning targeting `develop`, a version proposed only once it is one day old (as `npx npm-check-updates` does, `cooldown` in `.ncurc.cjs`), patch/digest/pin updates grouped per ecosystem and auto-merged, minors grouped in one PR to review, majors labelled `major`, vulnerability alerts at any time, and the "Dependency Dashboard" issue. Bilan adds two rules: no major for `@types/node`, `typescript` and the `node` image (they track the Node 24 runtime), and `@playwright/test` with the CI Playwright image in one PR. Renovate reads its configuration from the default branch (`main`) only, so a change applies from the next release.
 
 ### 6.11 Future security improvements (post-MVP roadmap)
 
@@ -1625,7 +1625,9 @@ GitHub Actions, Node 24, npm. Four workflows in `.github/workflows/`.
 
 **`prod-smoke.yml`** runs on PRs that touch the Dockerfile, `docker/`, `docker-compose.prod.yml`, Prisma, `next.config.ts`, `src/instrumentation.ts`, the npm manifests or the smoke script itself. It runs `scripts/prod-smoke.sh`, which builds the prod image, boots `docker-compose.prod.yml` from a temp directory and checks it. It is a separate workflow because a single job inside `ci.yml` cannot be path-filtered. It is not a required check.
 
-**`close-issues-on-develop.yml`** closes the issues a PR references (`Closes #n`, `Fixes #n`…) when it is merged into `develop`. GitHub only does this by itself for the default branch (`main`).
+**`close-issues.yml`** calls the kit's workflow that closes the issues a PR references (`Closes #n`, `Fixes #n`…) when it is merged into `develop`. GitHub only does this by itself for the default branch (`main`).
+
+**`labels.yml`** creates or updates the kit's shared labels (it never deletes the repository's own, such as `phase-N`).
 
 **`build.yml`** builds the Docker image and publishes releases, see §10.4.
 
@@ -1824,8 +1826,8 @@ The project is a **public GitHub repository** (`Navino16/bilan`, AGPL-3.0), usin
 
 ### 10.2 Issues & traceability
 
-- Work is tracked by GitHub issues: one issue per change, with its goal and acceptance criteria. Issue templates are in `.github/ISSUE_TEMPLATE/`.
-- The PR body references the issue with `Closes #<n>`. Merging into `develop` closes it through `close-issues-on-develop.yml`, since GitHub only auto-closes from the default branch.
+- Work is tracked by GitHub issues: one issue per change, with its goal and acceptance criteria. The issue forms and the PR template are the kit's defaults (Navino16/.github), none live in this repository.
+- The PR body references the issue with `Closes #<n>`. Merging into `develop` closes it through `close-issues.yml`, since GitHub only auto-closes from the default branch.
 - Labels: every PR gets a **type** label (`enhancement`, `bug`, `security`, `infra`, `documentation`, `dependencies`, `breaking change`), because the release changelog is built from them (§10.4). An area label (`frontend`, `backend`) can be added. The `phase-N` labels date from the initial roadmap.
 
 ### 10.3 Pull requests

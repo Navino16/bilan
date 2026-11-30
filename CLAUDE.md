@@ -9,17 +9,19 @@ Self-hosted, multi-user personal-finance app. ("Bilan" = French for "balance she
 3. **Visual design**: the "Bilan" design system lives in the theme tokens of `src/app/globals.css` (shadcn components themed with them); `docs/architecture.md` §9 describes it.
 4. **User-facing docs**: `docs/user-guide*.md`, `docs/admin-guide*.md`, `docs/self-hosting*.md` (en + fr). Keep them and their screenshots in sync with UI changes (`npm run docs:screenshots`, see `docs/development.md`).
 
-## How a change is executed (Git Flow)
+@.github/repo-kit.md
+
+## How a change is executed
 
 - One issue = one branch `feature/<n>-<slug>` = one PR → `develop`.
 - Larger work is designed and planned before coding (superpowers brainstorming / writing-plans); those plans stay out of the repo, the issue holds the goal and acceptance criteria.
 - Cleanup (`git checkout develop && git pull`, delete merged branches), create the branch, implement, run `npm run ci`, commit, push, open the PR with `Closes #<n>` and a type label.
 - The `Main/Develop` ruleset requires green CI + CodeQL before merging. When the user says **"c'est mergé"**: confirm the issue auto-closed, propose the next one.
-- Releases are **manual** (`git flow release`, user-driven). `main` = default branch; auto-close handled by `.github/workflows/close-issues-on-develop.yml`.
+- `main` = default branch; issues auto-close on merge into `develop` through `.github/workflows/close-issues.yml`.
 
 ## Conventions
 
-- **npm** (not pnpm). Node 24. Commits: 1-line English conventional (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`). No co-authored-by.
+- **npm** (not pnpm). Node 24. Commits follow the conventional prefixes (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`). No co-authored-by.
 - Commits are **GPG-signed**; if signing fails, ask the user to unlock GPG (per their global CLAUDE.md).
 - Code/tests/comments in **English**; UI strings in **fr/en** (next-intl).
 - Business logic in `src/server/services/*` (pure, tested). Server Actions / Route Handlers are thin wrappers.
