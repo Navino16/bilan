@@ -3,12 +3,6 @@
   "extends": ["github>Navino16/.github#1.2.2"],
   "packageRules": [
     {
-      "description": "Track the Node 24 runtime (engines.node); TypeScript 7 isn't supported by typescript-eslint yet",
-      "matchPackageNames": ["@types/node", "typescript", "node"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
-    },
-    {
       "description": "The CI E2E container image must match the @playwright/test version",
       "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
       "groupName": "playwright"
