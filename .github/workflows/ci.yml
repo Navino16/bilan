@@ -5,119 +5,34 @@ on:
     branches: [main, develop]
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
+# Placeholder bootstrap values for env validation (src/env.ts), for Bilan's own jobs.
+# The kit's jobs get the same values through its `env` input.
 env:
-  # Bootstrap values used by env validation so the app/tests don't refuse to start.
-  # Real secrets aren't required here — the keys are validated for length only.
   APP_URL: http://localhost:3000
   AUTH_SECRET: ci_auth_secret_value_padding_padding_padding
   DATA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
   SEARCH_TOKEN_KEY: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-
-      - run: npm ci
-
-      - name: Run ESLint + Prettier
-        run: npm run lint
-
-  typecheck:
-    name: Typecheck
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-
-      - run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate
-
-      - name: Typecheck
-        run: npm run typecheck
-
-  build:
-    name: Build
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-
-      - run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate
-
-      - name: Build
-        run: npm run build
-        # The /api/auth route module imports the Prisma db at load time, so
-        # `next build` page-data collection validates DATABASE_URL. No DB is
-        # contacted during build (the adapter connects lazily); a well-formed
-        # dummy URL is enough to pass env validation.
-        env:
-          DATABASE_URL: mysql://app:app_password@localhost:3306/budget
-
-  test:
-    name: Test (unit + coverage)
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-
-      - run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate
-
-      - name: Run unit tests with coverage
-        run: npx vitest run tests/unit --coverage
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: .reports/coverage/cobertura-coverage.xml
-          fail_ci_if_error: false
-
-      - name: Upload test results to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: .reports/junit.xml
-          report_type: test_results
-          fail_ci_if_error: false
+  ci:
+    uses: Navino16/.github/.github/workflows/ci.yml@1.3.0
+    with:
+      prepare-script: ci:prepare
+      test-script: test:unit:coverage
+      # `next build` loads /api/auth, which validates the env; nothing connects to the database.
+      env: |
+        APP_URL=http://localhost:3000
+        AUTH_SECRET=ci_auth_secret_value_padding_padding_padding
+        DATA_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        SEARCH_TOKEN_KEY=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=
+        DATABASE_URL=mysql://app:app_password@localhost:3306/budget
+    secrets: inherit
 
   integration:
     name: Integration
@@ -151,7 +66,7 @@ jobs:
       - run: npm ci
 
       - name: Generate Prisma client
-        run: npx prisma generate
+        run: npm run ci:prepare
 
       - name: Apply migrations
         run: npx prisma migrate deploy
@@ -206,7 +121,7 @@ jobs:
         run: npx prisma migrate deploy
 
       - name: Generate Prisma client
-        run: npx prisma generate
+        run: npm run ci:prepare
 
       - name: Seed e2e database (post-setup state)
         run: npx tsx scripts/seed-e2e.ts

@@ -1514,7 +1514,7 @@ Sign-ins are audited alike whatever the method (#258): `auth.login.success` / `a
 
 ### 6.10 Dependencies & CI
 
-GitHub Actions, on every PR to `develop`/`main` (`ci.yml`, `permissions: contents: read`): lint (ESLint + Prettier), typecheck, build, unit tests with coverage, integration tests (MariaDB 11), E2E tests (Playwright, Chromium + WebKit, against a production build). `prod-smoke.yml` boots the production compose on PRs touching the image, Docker or Prisma files. `build.yml` builds and pushes the multi-arch image to GHCR on `develop` and tags. No `npm audit` step.
+GitHub Actions, on every PR to `develop`/`main` (`ci.yml`, `permissions: contents: read`): lint (ESLint + Prettier), build and typecheck, unit tests with coverage (the kit's reusable CI), integration tests (MariaDB 11), E2E tests (Playwright, Chromium + WebKit, against a production build). `prod-smoke.yml` boots the production compose on PRs touching the image, Docker or Prisma files. `build.yml` builds and pushes the multi-arch image to GHCR on `develop` and tags; `scheduled.yml` reruns the kit's CI on `develop` and `main` every Monday. No `npm audit` step.
 
 Renovate (`renovate.json`, the Renovate GitHub App) extends the shared preset of the [Navino16/.github](https://github.com/Navino16/.github) kit (`github>Navino16/.github#X.Y.Z`): updates on Monday morning targeting `develop`, a version proposed only once it is one day old (as `npx npm-check-updates` does, `cooldown` in `.ncurc.cjs`), patch/digest/pin updates grouped per ecosystem and auto-merged, minors grouped in one PR to review, majors labelled `major`, vulnerability alerts at any time, and the "Dependency Dashboard" issue. Bilan adds one rule: `@playwright/test` and the CI Playwright image in one PR. Majors of `@types/node`, `typescript` and the `node` image arrive like any other major, labelled `major`. Renovate reads its configuration from the default branch (`main`) only, so a change applies from the next release.
 
@@ -1612,16 +1612,22 @@ V8 coverage (`@vitest/coverage-v8`) writes text and Cobertura reports to `.repor
 
 ### 7.6 CI flow
 
-GitHub Actions, Node 24, npm. Four workflows in `.github/workflows/`.
+GitHub Actions, Node 24 (`.nvmrc`), npm. The shared jobs come from the reusable workflows of the [Navino16/.github](https://github.com/Navino16/.github) kit, at a release tag that Renovate moves.
 
-**`ci.yml`** runs on `pull_request` to `main`/`develop`, with `concurrency` (cancel-in-progress) and placeholder bootstrap secrets in `env`. Parallel jobs (job names are the required check names, §10.3):
+**`ci.yml`** runs on `pull_request` to `main`/`develop`, with `concurrency` (cancel-in-progress). Job names are the required check names (§10.3).
 
-- **Lint**: `npm ci` → `npm run lint` (ESLint + Prettier check)
-- **Typecheck**: `prisma generate` → `npm run typecheck`
-- **Build**: `prisma generate` → `npm run build` (dummy `DATABASE_URL`, nothing connects)
-- **Test (unit + coverage)**: `npx vitest run tests/unit --coverage` → Cobertura coverage and JUnit results (`.reports/junit.xml`) to **Codecov**
+The `ci` job calls the kit's `ci.yml` with `prepare-script: ci:prepare` (`prisma generate`, after `npm ci` in every job), `test-script: test:unit:coverage` and placeholder bootstrap secrets in its `env` input:
+
+- **ci / Lint**: `npm run lint` (ESLint + Prettier check)
+- **ci / Build**: `npm run build` (dummy `DATABASE_URL`, nothing connects), then `npm run typecheck`
+- **ci / Test**: `npm run test:unit:coverage` → Cobertura coverage and JUnit results (`.reports/junit.xml`) to **Codecov**
+
+Bilan's own jobs, in the same file, with the same placeholders in the workflow `env`:
+
 - **Integration**: `mariadb:11` service container → `prisma migrate deploy` → `npm run test:integration` → JUnit to Codecov
-- **E2E**: `mariadb:11` service → migrate → `scripts/seed-e2e.ts` → `npx playwright install chromium webkit --with-deps` → `npm run build` → `npm run test:e2e` → upload the Playwright report and `test-results/` as artifacts, JUnit (`.reports/junit-e2e.xml`) to Codecov
+- **E2E**: in the `mcr.microsoft.com/playwright` container (browsers preinstalled; its tag follows `@playwright/test`), `mariadb:11` service → migrate → `scripts/seed-e2e.ts` → `npm run build` → `npm run test:e2e` → upload the Playwright report and `test-results/` as artifacts, JUnit (`.reports/junit-e2e.xml`) to Codecov
+
+**`scheduled.yml`** runs the kit's CI (without Codecov) on `develop` and `main` every Monday.
 
 **`prod-smoke.yml`** runs on PRs that touch the Dockerfile, `docker/`, `docker-compose.prod.yml`, Prisma, `next.config.ts`, `src/instrumentation.ts`, the npm manifests or the smoke script itself. It runs `scripts/prod-smoke.sh`, which builds the prod image, boots `docker-compose.prod.yml` from a temp directory and checks it. It is a separate workflow because a single job inside `ci.yml` cannot be path-filtered. It is not a required check.
 
@@ -1835,10 +1841,11 @@ The project is a **public GitHub repository** (`Navino16/bilan`, AGPL-3.0), usin
 - Target: `develop` for features and fixes. Releases and hotfixes reach `main` through Git Flow.
 - PR title in conventional-commit style (`feat: …`, `fix: …`, `refactor: …`). With squash merge it becomes the commit on the branch.
 - A GitHub ruleset, **`Main/Develop`**, protects `main` and `develop`. It is configured in the repository settings, not in the repo. It enforces:
-  - changes only through a PR, with **no approval required**; review threads must be resolved;
-  - **squash merge only** and **linear history**; no force-push, deletion or creation of these branches;
-  - required status checks, up to date with the base: **Lint, Typecheck, Build, Test (unit + coverage), Integration, E2E** (the `ci.yml` jobs, §7.6) and **CodeQL** (code-scanning default setup), plus a code-scanning gate on CodeQL alerts.
-  - Repository admins can bypass the ruleset.
+  - changes only through a PR, with **one approval**; review threads must be resolved;
+  - **squash merge only**; no force-push, deletion or creation of these branches;
+  - required status checks, up to date with the base: **ci / Lint, ci / Build, ci / Test, Integration, E2E** (the `ci.yml` jobs, §7.6) and **CodeQL** (code-scanning default setup), plus a code-scanning gate on CodeQL alerts.
+  - Repository admins (always) and Renovate (to auto-merge patch updates) can bypass the ruleset.
+- It is the kit's shared ruleset, applied from a clone of Navino16/.github with `scripts/apply-ruleset.sh --check Integration --check E2E Navino16/bilan`.
 - `prod-smoke.yml` runs on PRs that touch the Docker/Prisma/build files, but it is not a required check.
 - Branches are deleted automatically after merge.
 - Commits are one-line, English, conventional.
@@ -1847,13 +1854,13 @@ The project is a **public GitHub repository** (`Navino16/bilan`, AGPL-3.0), usin
 
 **`ci.yml`**: on PRs to `main`/`develop`. Jobs and reporting are in §7.6.
 
-**`build.yml`**: on push to `develop` (except changes limited to `**.md`, `.github/**`, `tests/**`, `scripts/**`), on any tag, and on `workflow_dispatch`:
+**`build.yml`**: on push to `develop` (except changes limited to `**.md`), on any tag, and on `workflow_dispatch`. It calls the kit's reusable workflows:
 
-1. **Lint** and **Test** (unit tests) gate the build.
-2. **Build (linux/amd64 | linux/arm64)**: a matrix on `ubuntu-26.04` and `ubuntu-24.04-arm`. Each runner builds the `prod` target with Buildx and the GHA cache, then pushes it by digest to **ghcr.io** (`ghcr.io/navino16/bilan`).
+1. **ci**: the kit's CI (Lint, Build, Test, same inputs as `ci.yml`) gates the build.
+2. **Build (linux/amd64 | linux/arm64)**: a matrix on `ubuntu-latest` and `ubuntu-24.04-arm`. Each runner builds the last Dockerfile stage (`prod`) with Buildx and the GHA cache, then pushes it by digest to **ghcr.io** (`ghcr.io/navino16/bilan`).
 3. **Merge Manifests**: combines the per-arch digests into a multi-arch manifest, tagged with `docker/metadata-action` (semver `{{version}}` and `{{major}}.{{minor}}`, branch, PR, `sha-` prefix; `latest=auto`).
-4. **Create Release** (tags only): builds the changelog from PR labels with `mikepenz/release-changelog-builder-action` (categories: breaking change, enhancement, bug, security, infra, documentation, dependencies; base branch `develop`), then creates the GitHub Release with `softprops/action-gh-release`.
-5. **Discord Release Notification** (tags only): posts the release and a changelog excerpt to a Discord webhook, mentioning a role. Optional: skipped when `DISCORD_RELEASES_WEBHOOK` is unset, and posted without a mention when `DISCORD_RELEASE_ROLE_ID` is unset.
+4. **Create Release** (tags only): builds the changelog from PR labels (categories: breaking change, enhancement, bug, security, infra, documentation, dependencies; base branch `develop`), then creates the GitHub Release.
+5. **Discord Release Notification** (tags only): posts the release ("Bilan X.Y.Z") and a changelog excerpt to a Discord webhook, mentioning a role. Optional: skipped when `DISCORD_RELEASES_WEBHOOK` is unset, and posted without a mention when `DISCORD_RELEASE_ROLE_ID` is unset.
 
 **Release flow**: the maintainer cuts a release with Git Flow (`git flow release finish` → tag on `main`) and pushes the tag. The tag triggers `build.yml`: images, GitHub Release, Discord. The **decision is manual**; **packaging and publishing are automated**.
 
