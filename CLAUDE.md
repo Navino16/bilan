@@ -16,7 +16,7 @@ Self-hosted, multi-user personal-finance app. ("Bilan" = French for "balance she
 - One issue = one branch `feature/<n>-<slug>` = one PR → `develop`.
 - Larger work is designed and planned before coding (superpowers brainstorming / writing-plans); those plans stay out of the repo, the issue holds the goal and acceptance criteria.
 - Cleanup (`git checkout develop && git pull`, delete merged branches), create the branch, implement, run `npm run ci`, commit, push, open the PR with `Closes #<n>` and a type label.
-- The `Main/Develop` ruleset requires one approval and green CI + CodeQL before merging; merging is the maintainer's. When the user says **"c'est mergé"**: confirm the issue auto-closed, propose the next one.
+- The `Main/Develop` ruleset requires one approval and green CI + CodeQL before merging; merging is the maintainer's, or an agent's with the maintainer's explicit go for that ticket or dev loop. When the user says **"c'est mergé"**: confirm the issue auto-closed, propose the next one.
 - `main` = default branch; issues auto-close on merge into `develop` through `.github/workflows/close-issues.yml`.
 
 ## Conventions
