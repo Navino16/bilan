@@ -1,6 +1,6 @@
 {
   "name": "bilan",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "AGPL-3.0-only",
   "engines": {
@@ -18,8 +18,10 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:coverage": "vitest run --coverage",
+    "test:unit:coverage": "vitest run tests/unit --coverage",
     "test:e2e": "playwright test",
     "setup": "bash scripts/init.sh",
+    "ci:prepare": "prisma generate",
     "ci": "npm run lint && npm run typecheck && npm run test",
     "db:up": "docker compose up -d mariadb mariadb-test",
     "db:backup-dev": "bash scripts/backup-dev.sh",

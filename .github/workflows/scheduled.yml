@@ -1,0 +1,29 @@
+name: Scheduled CI
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [develop, main]
+    uses: Navino16/.github/.github/workflows/ci.yml@1.3.1
+    with:
+      ref: ${{ matrix.branch }}
+      codecov: false
+      prepare-script: ci:prepare
+      test-script: test:unit:coverage
+      env: |
+        APP_URL=http://localhost:3000
+        AUTH_SECRET=ci_auth_secret_value_padding_padding_padding
+        DATA_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        SEARCH_TOKEN_KEY=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=
+        DATABASE_URL=mysql://app:app_password@localhost:3306/budget
+    secrets: inherit

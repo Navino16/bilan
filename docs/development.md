@@ -203,7 +203,7 @@ git push origin main develop --tags
 ```
 
 `git flow release finish` merges into `main` and `develop` with merge commits. The `Main/Develop`
-ruleset (pull request, squash merge, linear history) refuses them, but repository administrators
+ruleset (pull request with one approval, squash merge) refuses them, but repository administrators
 bypass it: only an administrator can push a release. Pushing the tag runs `build.yml`, which
 publishes the multi-arch image to `ghcr.io/navino16/bilan`, builds the changelog from the PR
 labels, creates the GitHub Release and posts it to Discord when the `DISCORD_RELEASES_WEBHOOK`
