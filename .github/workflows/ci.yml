@@ -60,7 +60,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version-file: .nvmrc
           cache: "npm"
 
       - run: npm ci
@@ -78,7 +78,6 @@ jobs:
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
           files: .reports/junit.xml
           report_type: test_results
           fail_ci_if_error: false
@@ -112,7 +111,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version-file: .nvmrc
           cache: "npm"
 
       - run: npm ci
@@ -148,7 +147,6 @@ jobs:
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
           files: .reports/junit-e2e.xml
           report_type: test_results
           fail_ci_if_error: false
