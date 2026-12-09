@@ -21,7 +21,7 @@ env:
 
 jobs:
   ci:
-    uses: Navino16/.github/.github/workflows/ci.yml@1.7.0
+    uses: Navino16/.github/.github/workflows/ci.yml@1.7.1
     with:
       prepare-script: ci:prepare
       test-script: test:unit:coverage
