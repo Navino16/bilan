@@ -93,6 +93,7 @@
   "overrides": {
     "postcss": "^8.5.31",
     "effect": "^3.22.6",
+    "mysql2": "^3.27.0",
     "@better-auth/core": "1.7.27",
     "eslint-plugin-import": {
       "eslint": "$eslint"
