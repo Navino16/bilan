@@ -115,7 +115,10 @@ test.describe("OAuth errors on the login page (#456)", () => {
   test("an SSO sign-in error with the same code stays on the login page", async ({ page }) => {
     await page.goto("/fr/login?sso=1&error=access_denied");
     await expect(page).toHaveURL(/\/fr\/login\?/);
-    await expect(page.getByRole("alert")).toBeVisible();
+    // Next's route announcer is a second role="alert" once the page is hydrated.
+    await expect(
+      page.getByRole("alert").filter({ hasText: "La connexion a été annulée ou refusée" }),
+    ).toBeVisible();
   });
 });
 
